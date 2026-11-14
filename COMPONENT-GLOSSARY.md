@@ -136,14 +136,14 @@ It replaced a `.hero__hang` span holding the mark in a zero-width `inline-block`
 | --- | --- |
 | `index.html` | Markup: skip link, head metadata, hero, index, contact, footer. |
 | `style.css` | Layers, tokens, fallback faces, and all classes above. |
-| signature | Inline in `index.html`, not a file. Regenerate from `/Users/peter/Developer/Assets/peterfranko-script-light.png` with `/Users/peter/Developer/Scripts/trace-wordmark.py`. |
+| signature | Inline in `index.html`, not a file. Regenerate from `/Users/peter/Developer/Assets/Brand/peterfranko-script-light.png` with `/Users/peter/Developer/Scripts/trace-wordmark.py`. |
 | `main.js` | The reveal observer. Nine lines. Theme colour is two `<meta>` tags with `media`, no JS. |
 | `favicon.png` | Colour PF icon. |
 | `favicon.ico` | Colour PF fallback (16/32/48/64) for clients that request `/favicon.ico` and ignore the `<link>` tags. |
 | `apple-touch-icon.png` | 180px iOS web clip. Opaque backing: iOS ignores media queries and renders transparency black. |
 | `og-image.png` | Social card for `og:image` / `twitter:image`, 1200×630, absolute URL. It must stay a PNG: no major scraper renders SVG. Regenerate with `/Users/peter/Developer/Scripts/make-og-card.py`. |
 
-**Favicon source:** all favicon outputs are generated from `/Users/peter/Developer/Assets/pf-color.png` by `/Users/peter/Developer/Scripts/make-portfolio-favicons.py`. Regenerate the full set together so the PNG, fallback ICO, and Apple touch icon stay visually aligned.
+**Favicon source:** all favicon outputs are generated from `/Users/peter/Developer/Assets/Brand/pf-color.png` by `/Users/peter/Developer/Scripts/make-portfolio-favicons.py`. Regenerate the full set together so the PNG, fallback ICO, and Apple touch icon stay visually aligned.
 
 ---
 
