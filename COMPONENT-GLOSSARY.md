@@ -138,12 +138,13 @@ It replaced a `.hero__hang` span holding the mark in a zero-width `inline-block`
 | `style.css` | Layers, tokens, fallback faces, and all classes above. |
 | signature | Inline in `index.html`, not a file. Regenerate from `/Users/peter/Developer/Assets/Brand/peterfranko-script-light.png` with `/Users/peter/Developer/Scripts/trace-wordmark.py`. |
 | `main.js` | The reveal observer. Nine lines. Theme colour is two `<meta>` tags with `media`, no JS. |
-| `favicon.png` | Colour PF icon. |
-| `favicon.ico` | Colour PF fallback (16/32/48/64) for clients that request `/favicon.ico` and ignore the `<link>` tags. |
-| `apple-touch-icon.png` | 180px iOS web clip. Opaque backing: iOS ignores media queries and renders transparency black. |
+| `favicon.svg` | The PF icon, "Upright": a white F on vermilion, and the vermilion runs on behind it to become the bowl of the P, against ink. Drawn on the 16px grid so it stays sharp in a tab. |
+| `favicon.png` | The same drawing at 192px, for browsers without SVG icons. |
+| `favicon.ico` | The same drawing at 16 and 32 only. Safari takes this file over the SVG and shrinks its largest picture to fit the tab, so a 48 or 64 in here softens every edge. |
+| `apple-touch-icon.png` | 180px iOS web clip, from the large drawing. Square and opaque: iOS rounds it, ignores media queries and renders transparency black. |
 | `og-image.png` | Social card for `og:image` / `twitter:image`, 1200×630, absolute URL. It must stay a PNG: no major scraper renders SVG. Regenerate with `/Users/peter/Developer/Scripts/make-og-card.py`. |
 
-**Favicon source:** all favicon outputs are generated from `/Users/peter/Developer/Assets/Brand/pf-color.png` by `/Users/peter/Developer/Scripts/make-portfolio-favicons.py`. Regenerate the full set together so the PNG, fallback ICO, and Apple touch icon stay visually aligned.
+**Favicon source:** two drawings in `/Users/peter/Developer/Assets/Brand/`. `pf-upright-small.svg` makes the three tab icons and `pf-upright.svg` makes the Home Screen icon. Edit those, never the outputs, then run `/Users/peter/Developer/Scripts/make-portfolio-favicons.py`: it writes the full set together so all four stay visually aligned. `pf-color.png` in the same folder is the green PF they replaced on 2026-12-26.
 
 ---
 

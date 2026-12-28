@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="tile"><rect width="64" height="64" rx="15"/></clipPath>
+    <linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="-2" y1="0" x2="56" y2="0">
+      <stop offset="0" stop-color="#d92c06"/>
+      <stop offset=".62" stop-color="#f4430f"/>
+      <stop offset="1" stop-color="#ff7d47"/>
+    </linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64">
+      <stop offset="0" stop-color="#262120"/>
+      <stop offset="1" stop-color="#0c0b0b"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="47.2" cy="24" r="38">
+      <stop offset=".15" stop-color="#ff5a26" stop-opacity=".324"/>
+      <stop offset=".4" stop-color="#ff5120" stop-opacity=".18"/>
+      <stop offset=".7" stop-color="#ff4a18" stop-opacity=".054"/>
+      <stop offset="1" stop-color="#ff4a18" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="url(#heat)" d="M0 0H40.4V64H0z"/>
+    <path fill="url(#ink)" d="M40 0H64V64H40z"/>
+    <path fill="url(#glow)" d="M40 0H64V64H40z"/>
+    <path fill="url(#heat)" d="M39.5 8H40a16 16 0 0 1 0 32H39.5z"/>
+    <path fill="#fbf7ef" d="M8 8H40V20H20V28H40V40H20V56H8z"/>
+  </g>
+</svg>
