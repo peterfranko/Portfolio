@@ -1,6 +1,15 @@
 /* Peter Franko. One pen: it signs, it draws the icons, it highlights, and it draws the cities.
    Everything is measured from the paragraph's type size, and lands on whole pixels. */
 
+/* Copyright 2021 The Hanken Grotesk Project Authors (github.com/marcologous/hanken-grotesk).
+   SIL Open Font License 1.1: scripts.sil.org/OFL */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url(hanken-grotesk.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: block;                  /* never a flash of another face, unless it takes three seconds */
+}
+
 @font-face {
   /* The same widths and heights as Hanken Grotesk, so nothing moves when it arrives. */
   font-family: "Hanken Fallback";
@@ -21,11 +30,12 @@
   --quiet-tint: #eeedeb;
   --quiet-wash: #f8f7f6;
   --film: rgb(60 30 0 / .036);          /* the quiet wash, as tracing paper */
+  --fade: .3s;                          /* how long a colour takes to change */
 
   /* Type grows with the window, and with the reader's own text size. At the usual 16px, --more is nothing. */
   --more: calc(1rem - 16px);
-  --size: clamp(1.15rem, calc(5.2vw + var(--more) * 1.2), 1.75rem);
-  --small: clamp(.9375rem, calc(4.32vw + var(--more)), 1.0625rem);
+  --size: clamp(1.05rem, calc(4.8vw + var(--more) * 1.2), 1.75rem);      /* nine even lines on a phone */
+  --small: clamp(.9375rem, calc(4.1vw + var(--more)), 1.0625rem);
   --edge: clamp(22px, 6.2vw, 64px);
 
   /* The grid. A line of the paragraph is one step tall; the nib leaves --gap above and below it. */
@@ -34,17 +44,17 @@
   --tile: calc(var(--size) * 1.5);      /* the dab behind an icon */
   --out: calc(var(--size) * .16);       /* how far a bar reaches past the margin */
   --tail: calc(var(--size) * .12);      /* how far it runs past the last letter */
-  --wide: calc(var(--size) * 24.6);
+  --wide: calc(var(--size) * 26);       /* six even lines */
   --nib: calc(var(--step) - 2 * var(--gap));
   --round: calc(var(--size) * .26);
 
-  --row: 3.25rem;                       /* a bar in the log: two lines of small type on a phone */
+  --row: 3rem;                          /* a bar in the log: two lines of small type on a phone */
   --row-gap: .125rem;
   --row-tile: 3rem;
   --row-round: .625rem;
 }
 
-@media (min-width: 45em) {
+@media print, (min-width: 45em) {
   :root {
     --size: clamp(1.65rem, calc(min(2.45vw, 4.15svh) + var(--more) * 1.5), 3rem);
     --small: max(1.0625rem, calc(var(--size) * .56));
@@ -62,22 +72,28 @@
     --tile: round(calc(var(--size) * 1.5), 1px);
     --out: round(calc(var(--size) * .16), 1px);
     --tail: round(calc(var(--size) * .12), 1px);
-    --wide: round(calc(var(--size) * 24.6), 2px);
+    --wide: round(calc(var(--size) * 26), 2px);
     --round: round(calc(var(--size) * .26), 1px);
   }
 }
 
-/* Each highlighter is the colour of its city: New York's taxis, San Francisco's bridge,
+/* Each highlighter is the colour of its city: Brooklyn's Dodgers, New York's taxis, San Francisco's bridge,
    Menlo Park's oaks, and the University of Washington's purple. --tint is the stroke and
    --wash its ghost. On the map, ink is --wet, then --dry. */
-[data-j="youth"]  { --n: 0; --tint: oklch(.915 .118 89);  --wash: oklch(.977 .036 92);  --dry: #c9981c; --wet: #ffb300; }
-[data-j="civic"]  { --n: 1; --tint: oklch(.853 .094 42);  --wash: oklch(.966 .021 45);  --dry: #d06a48; --wet: #ff5a24; }
-[data-j="safety"] { --n: 2; --tint: oklch(.893 .094 153); --wash: oklch(.972 .025 153); --dry: #3b9a63; --wet: #0cb765; }
-[data-j="school"] { --n: 3; --tint: oklch(.868 .073 303); --wash: oklch(.966 .018 303); --dry: #8a68c8; --wet: #9a5bff; }
+[data-j="studio"] { --n: 0; }
+[data-j="studio"], .visit { --tint: oklch(.862 .077 236); --wash: oklch(.969 .018 236); --dry: #3a8fc6; --wet: #0d9bff; }
+[data-j="youth"]  { --n: 1; --tint: oklch(.915 .118 89);  --wash: oklch(.977 .036 92);  --dry: #c9981c; --wet: #ffb300; }
+[data-j="civic"]  { --n: 2; --tint: oklch(.853 .094 42);  --wash: oklch(.966 .021 45);  --dry: #d06a48; --wet: #ff5a24; }
+[data-j="safety"] { --n: 3; --tint: oklch(.893 .094 153); --wash: oklch(.972 .025 153); --dry: #3b9a63; --wet: #0cb765; }
+[data-j="school"] { --n: 4; --tint: oklch(.868 .073 303); --wash: oklch(.966 .018 303); --dry: #8a68c8; --wet: #9a5bff; }
 
-[data-j] { --cut: var(--tint); }        /* what shows through the gaps in an icon */
+[data-j], .visit {
+  --cut: var(--tint);                   /* what shows through the gaps in an icon */
+  --soak: color-mix(in oklab, var(--tint), var(--wet) 34%);      /* the ink under a pen held still */
+  --damp: 45%;                          /* and how much of it gets into the wash */
+}
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --paper: #111112;
     --ink: #f3f2ef;
@@ -86,6 +102,7 @@
     --quiet-wash: #1a1a1b;
     --film: rgb(255 255 255 / .038);
   }
+  [data-j="studio"], .visit { --tint: oklch(.78 .112 238); --wash: oklch(.250 .040 243); --dry: #5b9fd2; --wet: #4fbcff; }
   [data-j="youth"]  { --tint: oklch(.85 .145 88);  --wash: oklch(.255 .040 85);  --dry: #c39a40; --wet: #ffcb45; }
   [data-j="civic"]  { --tint: oklch(.76 .125 45);  --wash: oklch(.250 .045 38);  --dry: #cf7452; --wet: #ff7040; }
   [data-j="safety"] { --tint: oklch(.80 .120 153); --wash: oklch(.245 .034 155); --dry: #54a577; --wet: #3fe08e; }
@@ -110,7 +127,7 @@ body {
   display: flex;
   align-items: center;
   min-height: 100svh;
-  padding: max(20px, env(safe-area-inset-top)) var(--edge) max(24px, env(safe-area-inset-bottom));
+  padding: max(20px, env(safe-area-inset-top)) var(--edge) max(20px, env(safe-area-inset-bottom));
   color: var(--ink);
   font: 450 var(--small) / 1.35 "Hanken Grotesk", "Hanken Fallback", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -169,7 +186,7 @@ h1 { line-height: 0; }
   stroke-dasharray: 1 2;
 }
 :root:not(.intro) .sig g { mask: none; }
-@media (prefers-reduced-motion: reduce) { .sig g { mask: none; } }
+@media print, (prefers-reduced-motion: reduce) { .sig g { mask: none; } }
 
 .vh {
   position: absolute;
@@ -202,7 +219,7 @@ button::after {
   border-radius: var(--r);
   background: var(--wash);
   print-color-adjust: exact;
-  transition: background-color .3s;
+  transition: background-color var(--fade);
 }
 
 .pen::after,
@@ -212,11 +229,16 @@ button::after {
 }
 
 .pen, button, .pen::after, button::after { --p: 0; }
-.pen::after, button::after { transition: --p .26s cubic-bezier(.4, 0, .6, 1), background-color .3s; }
-.on.pen::after, button.on::after { --p: 1; transition: --p .46s cubic-bezier(.4, 0, .1, 1), background-color .3s; }
+.pen::after, button::after { transition: --p .26s cubic-bezier(.4, 0, .6, 1), background-color var(--fade); }
+.on.pen::after, button.on::after { --p: 1; transition: --p .46s cubic-bezier(.4, 0, .1, 1), background-color var(--fade); }
+
+/* While a finger or the button is down the ink soaks in, before anything is chosen. */
+.down { --cut: var(--soak); --fade: .08s; }
+.down.pen:not(.on)::before, button.down:not(.on)::before { background: color-mix(in oklab, var(--wash), var(--soak) var(--damp)); }
+.down.pen::after, button.down::after { background: var(--soak); }
 
 /* While one job is chosen, the rest lose their ink. */
-.choosing [data-j]:not(.on) {
+.choosing [data-j]:not(.on, .down) {
   --tint: #0000;
   --wash: var(--quiet-wash);
   --cut: var(--quiet-wash);
@@ -232,8 +254,8 @@ button::after {
 
 /* A phone's page covers most of its map, so there the quiet bars are tracing paper laid over it. */
 @media not all and (min-width: 45em) {
-  .choosing [data-j]:not(.on) { --wash: var(--film); }
-  .choosing :is(.job, button):not(.on) { -webkit-text-stroke: .26em var(--quiet-wash); paint-order: stroke fill; }
+  .choosing [data-j]:not(.on, .down) { --wash: var(--film); }
+  .choosing :is(.job, button):not(.on, .down) { -webkit-text-stroke: .26em var(--quiet-wash); paint-order: stroke fill; }
 }
 
 
@@ -258,7 +280,7 @@ button::after {
 .job {
   color: var(--ink);
   cursor: pointer;
-  transition: color .3s;
+  transition: color var(--fade);
 }
 
 /* An icon never leaves its first word. */
@@ -276,6 +298,7 @@ button::after {
   height: 1.074em;
   fill: currentColor;
   overflow: visible;
+  transition: scale .5s var(--spring);
 }
 .gap { stroke: var(--cut); stroke-width: 3.2; paint-order: stroke; }
 .dot { fill: var(--cut); }
@@ -286,7 +309,7 @@ button::after {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.gap, .dot, .tick { transition: fill .3s, stroke .3s; }
+.gap, .dot, .tick { transition: fill var(--fade), stroke var(--fade); }
 
 
 /* One bar for each line of a phrase. main.js says which line, where it starts and how long it is. */
@@ -325,20 +348,22 @@ button {
   column-gap: .65em;
   width: 100%;
   min-height: var(--row);
-  padding: calc(var(--row-gap) + .25rem) .7em calc(var(--row-gap) + .25rem) 0;
+  padding: calc(var(--row-gap) + .125rem) .7em calc(var(--row-gap) + .125rem) 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: color .3s;
+  transition: color var(--fade);
 }
 
 button::before,
 button::after {
   inset: var(--row-gap) 0;
 }
+
+@media (pointer: coarse) { button { -webkit-user-select: none; user-select: none; } }      /* a long press is still a press */
 
 button:focus-visible { outline: 0; }
 button:focus-visible::before { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -362,12 +387,12 @@ time {
   font-size: .865em;
   line-height: 1.3;
   text-align: right;
-  transition: color .3s;
+  transition: color var(--fade);
 }
 
 .place { grid-area: place; }
 time { grid-area: time; font-variant-numeric: tabular-nums; }
-.on .place, .on time { color: var(--ink); }
+:is(.on, .down) :is(.place, time) { color: var(--ink); }
 
 /* Very large type on a narrow screen: the city and the dates go under the name. */
 @media (max-width: 19em) {
@@ -375,7 +400,7 @@ time { grid-area: time; font-variant-numeric: tabular-nums; }
   .place, time { text-align: left; }
 }
 
-@media (min-width: 45em) {
+@media print, (min-width: 45em) {
   button {
     grid-template: "i team place time" auto / var(--row-tile) 1fr auto auto;
     column-gap: 0;
@@ -385,19 +410,21 @@ time { grid-area: time; font-variant-numeric: tabular-nums; }
   button .i { font-size: var(--size); width: .86em; height: .86em; }
   .team { padding-left: calc(var(--size) * .36); }
   .place, time { font-size: 1em; }
+  time { min-width: 4.9em; text-align: left; }      /* as wide as two years, so the first ones line up */
   .place { padding-right: calc(var(--size) * .7); }
 }
 
 
 /* In the dark the ink is bright, so the lettering under it has to be black. There the stroke goes over
    the lettering and inverts it: type the colour of the ink turns black, just as far as the ink has run. */
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   .pen::after, button::after { z-index: 1; mix-blend-mode: difference; }
-  [data-j] { --cut: var(--wash); }
-  [data-j].on { --wash: #000; }
+  [data-j] { --cut: var(--wash); --damp: 14%; }
+  [data-j].on { --wash: #000; --soak: color-mix(in oklab, var(--tint), var(--dry) 60%); }
   [data-j].on, [data-j].on :is(.place, time), [data-j] .i { color: var(--tint); }
-  .choosing [data-j]:not(.on) .i { color: var(--mid); }
-  .i { transition: color .3s; }
+  .choosing [data-j]:not(.on, .down) .i { color: var(--mid); }
+  .visit { --soak: color-mix(in oklab, var(--tint), var(--dry) 60%); color: #000; }
+  .i { transition: color var(--fade), scale .5s var(--spring); }
 }
 
 
@@ -446,9 +473,79 @@ a::after {                    /* the line, and a touch target around it */
 a:hover::after { opacity: 0; }
 
 
+/* The studio's address comes up in its bar behind the ink: under the name on a phone, and beside it
+   anywhere wider. It waits for the ink, so the tap that chooses the bar can't open the site as well. */
+.log li { position: relative; }
+
+.visit {
+  --tip: .98em;                         /* the arrow, which the line leaves out */
+  position: absolute;
+  top: 50%;
+  left: calc(var(--row-tile) + var(--small) * .65);
+  font-size: .865em;
+  line-height: 1.3;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 .5em;
+  transition: opacity .1s, translate 0s .1s, visibility 0s .1s;
+}
+.on + .visit {
+  visibility: visible;
+  opacity: 1;
+  translate: 0;
+  transition: opacity .2s .24s, translate .6s var(--spring) .24s, visibility 0s .24s;
+}
+button:focus-visible + .visit { visibility: visible; transition-delay: 0s; }
+
+.visit::before { background: var(--soak); }
+.visit:focus-visible { outline: 0; }
+.visit:focus-visible::before { clip-path: none; outline: 2px solid; }
+.visit::after {
+  inset: -1.7em -8px -6px;
+  background-position: 8px calc(100% - 6px + .02em);
+  background-size: calc(100% - 16px - var(--tip)) 1px;
+  opacity: .5;
+}
+.visit svg {
+  width: .68em;
+  height: .68em;
+  margin-left: .3em;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate .5s var(--spring);
+}
+.visit:hover svg { translate: .09em -.09em; }
+
+@media not all and (min-width: 45em) {
+  .team { transition: translate .5s var(--spring); }
+  .on:has(+ .visit) .team { translate: 0 -.61em; }
+}
+@media (max-width: 19em) {              /* and under the dates, where those are stacked too */
+  .on:has(+ .visit) { padding-bottom: calc(var(--row-gap) + .25rem + 1.3em); }
+  .on:has(+ .visit) .team { translate: none; }
+  .visit { top: auto; bottom: calc(var(--row-gap) + .25rem); }
+}
+@media print, (min-width: 45em) {
+  .visit {
+    top: 0;
+    left: calc(var(--row-tile) + var(--size) * .36 + var(--small) * 7.45);      /* past the name */
+    font-size: 1em;
+    line-height: var(--row);
+    translate: -.5em 0;
+  }
+  .visit::before { inset-block: calc(50% - .68em) calc(50% - .74em); }
+  .visit::after { inset-block: var(--row-gap); background-position-y: calc(50% + .62em); }
+}
+
+
 /* Motion */
 
-@media (prefers-reduced-motion: no-preference) {
+@media screen and (prefers-reduced-motion: no-preference) {
 
   /* The page opens typeset, then the pen does its part: it signs, and marks each phrase
      and its row together. main.js takes .intro away once it has finished. */
@@ -471,15 +568,30 @@ a:hover::after { opacity: 0; }
   :root { --spring: linear(0, .009, .037 2.1%, .153 4.6%, .776 13.3%, .93 16.3%, 1.041 19.6%, 1.107 23.3%, 1.128 27.6%, 1.109 33.1%, 1.014 47.2%, .988 54.6%, .984 62.4%, 1.001 84.4%, 1); }
 }
 
+/* The next tile is still in the hand. Chosen, it turns into place, and stays there. */
+.next {
+  transform-origin: 16.6px 7.6px;
+  transform: translate(.7px, -.8px) rotate(45deg);
+  transition: transform .32s cubic-bezier(.4, 0, .2, 1);
+}
+.on .next { transform: rotate(90deg); transition: transform .8s var(--spring) .1s; }
+
 /* The teen grows up, and stays grown while chosen. */
 .body { transform-origin: 18px 21.2px; }
 .head { transform-origin: 18px 14px; }
-.body, .head { transition: transform .32s cubic-bezier(.4, 0, .2, 1), stroke .3s; }
+.body, .head { transition: transform .32s cubic-bezier(.4, 0, .2, 1), stroke var(--fade); }
 .on .body { transform: scale(1.06, 1.42); }
 .on .head { transform: translateY(-2.5px) scale(1.06); }
-.on :is(.body, .head) { transition: transform .8s var(--spring) .1s, stroke .3s; }
+.on :is(.body, .head) { transition: transform .8s var(--spring) .1s, stroke var(--fade); }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Pressed, it is stamped. */
+  .down .i { scale: .88; transition-duration: .08s; }
+
+  /* The other tiles feel it land. */
+  .tiles { transform-origin: 11.4px 12.8px; }
+  .act .tiles { animation: press .6s var(--spring) .2s; }
+
   /* Someone types, and someone replies. */
   .ask { transform-origin: 3.4px 18px; }
   .reply { transform-origin: 22px 21.6px; }
@@ -536,17 +648,63 @@ a:hover::after { opacity: 0; }
 }
 
 
-/* Without scripts nothing can be chosen, but every phrase still wears its colour. */
-@media (scripting: none) {
+/* Where main.js hasn't placed the bars, a phrase carries its own: without scripts, and on paper,
+   where the lines break somewhere else. */
+@media print, (scripting: none) {
   .job {
-    padding: .1em .12em;
-    border-radius: .3em;
+    padding-inline: .16em .12em;
+    margin-right: -.12em;
+    border-radius: var(--round);
     background: var(--wash);
-    --tint: var(--wash);
+    print-color-adjust: exact;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
-    cursor: inherit;
+    --cut: var(--tint);
   }
-  .job .i { color: inherit; }
-  button { cursor: inherit; }
+  .job .i {                     /* the dab, as tall as the bar */
+    width: 1.5em;
+    height: 1.303em;
+    margin: -.1145em .157em -.1145em -.16em;
+    padding: .1145em .213em;
+    border-radius: var(--round);
+    background: var(--tint);
+    color: #131313;
+  }
+  .job, button { cursor: inherit; }
+  .visit {                      /* nothing can be chosen here, so the address is just there */
+    visibility: visible;
+    opacity: 1;
+    translate: none;
+    color: var(--mid);
+  }
+}
+@media (scripting: none) and (max-width: 44.99em) { button:has(+ .visit) .team { translate: 0 -.61em; } }
+
+
+/* On paper, the page at rest, in sizes of its own: a window's can't be trusted there. */
+@media print {
+  @page { margin: 0; }          /* no room for a browser's own headers */
+
+  :root {
+    --size: 15.7pt;             /* the same six lines on Letter and on A4 */
+    --wide: calc(var(--size) * 26.4);
+    --small: 10pt;
+    --edge: 1in;
+  }
+  *, ::before, ::after { transition: none !important; }
+  body {
+    display: block;
+    min-height: 0;
+    padding-block: 1.2in 0;
+  }
+  main { margin-left: 0; }
+  .log { margin-inline: 0; }
+  .city, .pen, .visit svg { display: none; }
+  .edge .i { translate: none; }
+  a::after {                    /* a link spells itself out */
+    content: attr(data-paper);
+    position: static;
+    background: none;
+    opacity: 1;
+  }
 }

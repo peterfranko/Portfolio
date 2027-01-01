@@ -12,6 +12,7 @@ const city = (() => {
 
   const SPREAD = 3.1;       // seconds for the ink to reach the edge
   const DRY = .6;          // seconds for most of its wetness to go
+  const QUIET = .38;        // how much ink is left once the map has settled; the finer the line, the less it keeps
   const REACH = 7600;       // metres from the pin to the edge
 
   /* For each kind of line: width in pixels, strength once dry, and how far out it goes. */
@@ -59,7 +60,8 @@ const city = (() => {
       float width = pen.x * (1. + wetness * .8);
       float cover = clamp(max(width, 1.) * .5 + .5 - abs(off), 0., 1.) * min(width, 1.);
       float edge = (1. - smoothstep(.3, 1., far)) * mix(hush.z, 1., smoothstep(hush.x, hush.y, gl_FragCoord.x));
-      float strength = mix(pen.y, .88, wetness * wetness) * edge * cover * ink * smoothstep(0., .03, age);
+      float rest = pen.y * mix(1., pen.y * ${QUIET.toFixed(2)}, smoothstep(.9, 2.6, age));      // the pulse goes by, then the map steps back
+      float strength = mix(rest, .88, wetness * wetness) * edge * cover * ink * smoothstep(0., .03, age);
       colour = vec4(mix(dry, wet, wetness) * strength, strength);
     }`]];
 
@@ -118,9 +120,8 @@ const city = (() => {
   function ready(name) {
     return cities[name] ??= { time: 0, ink: 0, on: false, loaded: fetch(`cities/${name}.bin`)
       .then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
-      .then(buffer => {
-        Object.assign(cities[name], unpack(buffer));
-      }) };
+      .then(buffer => Object.assign(cities[name], unpack(buffer)))
+      .catch(() => { delete cities[name]; }) };     // so choosing it again tries again
   }
 
   function upload(c) {
@@ -184,7 +185,7 @@ const city = (() => {
     c.on = true;
     c.row = row;
     if (!c.time) c.time = -wait;
-    c.loaded.then(wake, () => {});
+    c.loaded.then(wake);
     wake();
   }
 

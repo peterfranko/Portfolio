@@ -23,9 +23,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Peter Franko’s signature, over the words: I’m a product designer in New York. I launched teen accounts and parental supervision for every Meta app.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..650&display=swap">
+  <link rel="preload" href="hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script>document.documentElement.classList.add('intro')</script>
   <script src="city.js" defer></script>
@@ -46,7 +44,8 @@
     </h1>
 
     <p class="say">
-      <b>I’m a product designer in New&nbsp;York.</b>
+      <b>I’m a product designer in New&nbsp;York,</b>
+      <span class="job" data-j="studio" id="studio"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><g class="tiles"><rect x="1.9" y="3.3" width="8.6" height="8.6" rx="2.4"/><rect x="1.9" y="13.7" width="8.6" height="8.6" rx="2.4"/><rect x="12.3" y="13.7" width="8.6" height="8.6" rx="2.4"/></g><rect class="next" x="12.3" y="3.3" width="8.6" height="8.6" rx="2.4"/></svg>building</span> apps for Studio&nbsp;Spreza.</span>
       I&nbsp;launched
       <span class="job" data-j="youth" id="youth"><span class="n"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6.1" r="4.2"/><path d="M1.6 20.3C1.6 15.5 4.6 12.3 9 12.3S16.4 15.5 16.4 20.3A.9.9 0 0 1 15.5 21.2H2.5A.9.9 0 0 1 1.6 20.3Z"/><path class="body gap" d="M12.8 20.3C12.8 17.2 14.9 15.3 18 15.3S23.2 17.2 23.2 20.3A.9.9 0 0 1 22.3 21.2H13.7A.9.9 0 0 1 12.8 20.3Z"/><circle class="head" cx="18" cy="10.9" r="3.1"/></svg>teen</span> accounts and parental supervision for every Meta&nbsp;app.</span>
       Before that, I&nbsp;designed&nbsp;for
@@ -58,6 +57,10 @@
     </p>
 
     <ol class="log" aria-label="Experience">
+      <li><button data-j="studio" data-city="brooklyn" aria-pressed="false" aria-describedby="studio">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><g class="tiles"><rect x="1.9" y="3.3" width="8.6" height="8.6" rx="2.4"/><rect x="1.9" y="13.7" width="8.6" height="8.6" rx="2.4"/><rect x="12.3" y="13.7" width="8.6" height="8.6" rx="2.4"/></g><rect class="next" x="12.3" y="3.3" width="8.6" height="8.6" rx="2.4"/></svg><b class="team">Studio Spreza</b> <span class="place">Brooklyn</span> <time>2026–</time>
+      </button>
+      <a class="visit" href="https://www.studiospreza.com/">studiospreza.com<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 9.6 9.4 2.6M3.8 2.4H9.6V8.2"/></svg></a></li>
       <li><button data-j="youth" data-city="new-york" aria-pressed="false" aria-describedby="youth">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6.1" r="4.2"/><path d="M1.6 20.3C1.6 15.5 4.6 12.3 9 12.3S16.4 15.5 16.4 20.3A.9.9 0 0 1 15.5 21.2H2.5A.9.9 0 0 1 1.6 20.3Z"/><path class="body gap" d="M12.8 20.3C12.8 17.2 14.9 15.3 18 15.3S23.2 17.2 23.2 20.3A.9.9 0 0 1 22.3 21.2H13.7A.9.9 0 0 1 12.8 20.3Z"/><circle class="head" cx="18" cy="10.9" r="3.1"/></svg><b class="team">Meta Youth</b> <span class="place">New York City</span> <time>2023–2026</time>
       </button></li>
@@ -74,7 +77,7 @@
 
     <nav aria-label="Contact">
       <a href="mailto:peterbfranko@gmail.com">peterbfranko@gmail.com</a>
-      <a href="https://linkedin.com/in/peter-franko-b8471799" rel="me">LinkedIn</a>
+      <a href="https://linkedin.com/in/peter-franko-b8471799" rel="me" data-paper=".com/in/peter-franko-b8471799">LinkedIn</a>
     </nav>
 
   </main>
