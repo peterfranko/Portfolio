@@ -1,626 +1,552 @@
-@property --live { syntax: '<number>'; inherits: false; initial-value: 0; }
-@property --w { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+/* Peter Franko. One pen: it signs, it draws the icons, it highlights, and it draws the cities.
+   Everything is measured from the paragraph's type size, and lands on whole pixels. */
 
-/* peterfranko.com
+@font-face {
+  /* The same widths and heights as Hanken Grotesk, so nothing moves when it arrives. */
+  font-family: "Hanken Fallback";
+  src: local("Helvetica Neue"), local("Arial");
+  ascent-override: 100%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
 
-   An editorial front page. Three decisions drive it:
-     · the signature IS the name, at signature scale. Blown to 600px it reads
-       as a scribble; set as 200px type it shouts. Around 18rem it reads as
-       what it is — a hand, signing the top of a page.
-     · that makes the STATEMENT the typographic hero, which is right: the
-       signature is the identity, the sentence is the argument.
-     · one family, Archivo, worked across its width axis (62–125), and one
-       saturated accent that does real work rather than decorating.
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }   /* how far a stroke has run */
 
-   Tokens here are local to this site. They are not shared with, mirrored to,
-   or derived from any other project. --ink-3 is the contrast floor and stays
-   at or above 4.5:1 on --bg AND on --bg-2, the hover band, in both schemes.
+:root {
+  color-scheme: light dark;
 
-   Layers: tokens -> base -> layout -> components (override order).          */
+  --paper: #fff;
+  --ink: #131313;
+  --mid: #6b6b6b;
+  --quiet-tint: #eeedeb;
+  --quiet-wash: #f8f7f6;
+  --film: rgb(60 30 0 / .036);          /* the quiet wash, as tracing paper */
 
-@layer tokens, base, layout, components;
+  /* Type grows with the window, and with the reader's own text size. At the usual 16px, --more is nothing. */
+  --more: calc(1rem - 16px);
+  --size: clamp(1.15rem, calc(5.2vw + var(--more) * 1.2), 1.75rem);
+  --small: clamp(.9375rem, calc(4.32vw + var(--more)), 1.0625rem);
+  --edge: clamp(22px, 6.2vw, 64px);
 
-@layer tokens {
-  /* Helvetica ships Regular and Bold, so one size-adjust cannot serve the
-     page: the fallback renders Regular against Archivo 400/440 and Bold
-     against Archivo 600, and those need different corrections. Measured
-     against this page's own strings, in the pairings the browser actually
-     substitutes:
-     Solved from the rendered boxes, not from canvas — canvas snaps a variable
-     font to the nearest static weight and lies about anything in between.
-       light  97.8%   bold 101%
-     Both were solved by measuring the shipped configuration, not by arithmetic
-     on canvas: canvas snaps a variable font to the nearest static weight, and
-     a probe @font-face behaves differently from the real one. Perfect matching
-     across every string is not reachable — the two typefaces differ per
-     character — so these minimise the WORST case, and the thing that actually
-     mattered (line counts changing on swap) is handled by authoring the
-     statement's two lines and taking `ch` out of both measures.
-       bold   email    102.29  title       98.92   -> 100.6%, weighted to the
-              large text, because a 2% error on a 12px label is a third of a
-              pixel and a 5% error on the 38px email is visible.
-     Archivo also runs shorter (asc/desc 88/21 per 100px em vs 92/23); the
-     overrides are against each face's ADJUSTED em. */
-  @font-face {
-    font-family: 'Archivo Fallback';
-    font-weight: 100 500;
-    src: local('Helvetica Neue'), local('Helvetica'), local('Arial'), local('Liberation Sans');
-    size-adjust: 97.8%;
-    ascent-override: 89.98%;
-    descent-override: 21.47%;
-    line-gap-override: 0%;
-  }
-  @font-face {
-    font-family: 'Archivo Fallback';
-    font-weight: 501 900;
-    src: local('Helvetica Neue Bold'), local('HelveticaNeue-Bold'), local('Helvetica Bold'),
-         local('Helvetica-Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
-    size-adjust: 101%;
-    ascent-override: 87.13%;
-    descent-override: 20.79%;
-    line-gap-override: 0%;
-  }
+  /* The grid. A line of the paragraph is one step tall; the nib leaves --gap above and below it. */
+  --step: calc(var(--size) * 1.42);
+  --gap: calc(var(--size) * .075);
+  --tile: calc(var(--size) * 1.5);      /* the dab behind an icon */
+  --out: calc(var(--size) * .16);       /* how far a bar reaches past the margin */
+  --tail: calc(var(--size) * .12);      /* how far it runs past the last letter */
+  --wide: calc(var(--size) * 24.6);
+  --nib: calc(var(--step) - 2 * var(--gap));
+  --round: calc(var(--size) * .26);
 
+  --row: 3.25rem;                       /* a bar in the log: two lines of small type on a phone */
+  --row-gap: .125rem;
+  --row-tile: 3rem;
+  --row-round: .625rem;
+}
+
+@media (min-width: 45em) {
   :root {
-    --bg:        #efece6;
-    --bg-2:      #e5e1d9;
-    --ink:       #121212;
-    --ink-2:     #4a463f;
-    --ink-3:     #655f54;
-    --rule:      rgba(18, 18, 18, 0.16);
-    --rule-2:    rgba(18, 18, 18, 0.09);
-    --accent:    #b92f0e;
-    /* hovered text only — the stroke and the underline stay --accent.
-       Deepened from 76% on 2026-09-21: the hover was reading as a hue
-       shift rather than as the word going down. 7.45:1 -> 9.98:1 on --bg. */
-    --accent-deep: color-mix(in srgb, var(--accent) 58%, #000);
-    --accent-in: #ffffff;
-    --focus:     #b92f0e;
-
-    --f: 'Archivo', 'Archivo Fallback', Helvetica, Arial, sans-serif;
-
-    /* one ratio (1.35) from a 1rem base, plus a display step that fills */
-    --t-xs:   0.75rem;     /* 12  role, section marks, footer, LinkedIn */
-    --t-sm:   0.875rem;    /* 14  entry year */
-    --t-md:   1rem;        /* 16  entry description */
-    --t-lg:   min(clamp(1.2rem, 2.6cqi, 2.1rem), 9cqi);     /* entry title */
-    --t-stmt: min(clamp(1.5rem, 7.6cqi, 5rem), 15cqi);      /* statement */
-    --t-mail: min(clamp(1.25rem, 4.6cqi, 3rem), 11.5cqi);   /* email */
-
-    --lead-tight: 0.88;
-    --lead-snug:  1.12;
-    --lead-body:  1.45;
-    --track-k:    0.16em;
-
-    --gut:    clamp(1.15rem, 4vw, 3.25rem);
-    --s-1: 0.25rem; --s-2: 0.5rem;  --s-3: 0.75rem; --s-4: 1rem;
-    --s-5: 1.5rem;  --s-6: 2rem;    --s-7: 3rem;    --s-8: 4.5rem;
-    --s-9: 6.5rem;
-
-    /* the space BETWEEN sections; section internals are untouched */
-    --gap-section: clamp(3.5rem, 8vw, 7rem);
-
-    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --fast: 0.22s; --med: 0.4s; --slow: 0.7s;
-    color-scheme: light;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg:     #0f0f10;
-      --bg-2:   #191919;
-      --ink:    #f2efe9;
-      --ink-2:  #b6b1a8;
-      --ink-3:  #948f85;
-      --rule:   rgba(242, 239, 233, 0.18);
-      --rule-2: rgba(242, 239, 233, 0.09);
-      --accent: #ff6a3d;
-      /* Deepened by going the OTHER way, 2026-09-21. --accent-deep means
-         "further from the page than the accent", and on a near-black
-         ground more black is dimmer, not deeper: 82% measured 4.67:1 and
-         the next step down crossed the 4.5:1 floor at 3.75:1. Mixed with
-         white instead, 7.54:1, which matches the light side's 9.98:1 in
-         how far the hover travels. The stroke under the word stays
-         --accent, so the word lands a step lighter than its own stroke. */
-      --accent-deep: color-mix(in srgb, var(--accent) 88%, #fff);
-      --accent-in: #0f0f10;
-      --focus:  #ff6a3d;
-      color-scheme: dark;
-    }
+    --size: clamp(1.65rem, calc(min(2.45vw, 4.15svh) + var(--more) * 1.5), 3rem);
+    --small: max(1.0625rem, calc(var(--size) * .56));
+    --row: var(--step);
+    --row-gap: var(--gap);
+    --row-tile: var(--tile);
+    --row-round: var(--round);
   }
 }
 
-@layer base {
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { overflow-x: hidden; overflow-x: clip; }
-
-  body {
-    min-height: 100dvh;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--f);
-    font-size: var(--t-md);
-    font-variation-settings: 'wdth' 100;
-    line-height: var(--lead-body);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden; overflow-x: clip;
-    touch-action: pan-y pinch-zoom;
-  }
-
-  a { color: inherit; text-decoration: none; }
-  :focus { outline: none; }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-
-  ::selection { background: var(--accent); color: var(--accent-in); }
-
-  .vh {
-    position: absolute; width: 1px; height: 1px; margin: -1px;
-    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-  }
-
-  .skip {
-    position: absolute; left: -10000px; z-index: 50;
-    width: 1px; height: 1px; overflow: hidden;
-    padding: var(--s-2) var(--s-4);
-    background: var(--accent); color: var(--accent-in);
-    font-size: var(--t-xs); letter-spacing: var(--track-k); text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .skip:focus, .skip:focus-visible { left: var(--s-4); top: var(--s-4); width: auto; height: auto; overflow: visible; }
-}
-
-@layer layout {
-  .page {
-    min-height: 100dvh;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: var(--gut);
-    container-type: inline-size;
+@supports (width: round(1px, 1px)) {
+  :root {
+    --step: round(calc(var(--size) * 1.42), 1px);
+    --gap: round(calc(var(--size) * .075), 1px);
+    --tile: round(calc(var(--size) * 1.5), 1px);
+    --out: round(calc(var(--size) * .16), 1px);
+    --tail: round(calc(var(--size) * .12), 1px);
+    --wide: round(calc(var(--size) * 24.6), 2px);
+    --round: round(calc(var(--size) * .26), 1px);
   }
 }
 
-@layer components {
+/* Each highlighter is the colour of its city: New York's taxis, San Francisco's bridge,
+   Menlo Park's oaks, and the University of Washington's purple. --tint is the stroke and
+   --wash its ghost. On the map, ink is --wet, then --dry. */
+[data-j="youth"]  { --n: 0; --tint: oklch(.915 .118 89);  --wash: oklch(.977 .036 92);  --dry: #c9981c; --wet: #ffb300; }
+[data-j="civic"]  { --n: 1; --tint: oklch(.853 .094 42);  --wash: oklch(.966 .021 45);  --dry: #d06a48; --wet: #ff5a24; }
+[data-j="safety"] { --n: 2; --tint: oklch(.893 .094 153); --wash: oklch(.972 .025 153); --dry: #3b9a63; --wet: #0cb765; }
+[data-j="school"] { --n: 3; --tint: oklch(.868 .073 303); --wash: oklch(.966 .018 303); --dry: #8a68c8; --wet: #9a5bff; }
 
-  /* ── Hero ──────────────────────────────────────────────────────────
-     The role reads as a caption to the signature, not as page furniture,
-     so it sits with it: tight under the hand, then the full gap before
-     the statement takes over. */
-  /* ── Hero: the name as type, set to fill the page ─────────────────── */
-  .hero { padding: clamp(var(--s-7), 8vw, var(--s-9)) 0 var(--gap-section); text-align: center; }
+[data-j] { --cut: var(--tint); }        /* what shows through the gaps in an icon */
 
-  .hero__name { margin: 0 0 clamp(var(--s-3), 1.4vw, var(--s-4)); }
-  .hero__sig { display: block; width: min(100%, clamp(11rem, 27cqi, 22rem)); margin-inline: auto; }
-  .hero__sig svg { display: block; width: 100%; height: auto; color: var(--ink); }
-
-  .hero__role {
-    margin: 0 0 var(--gap-section);
-    font-size: var(--t-xs);
-    font-weight: 600;
-    font-variation-settings: 'wdth' 100;
-    letter-spacing: var(--track-k);
-    text-transform: uppercase;
-    color: var(--ink-2);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111112;
+    --ink: #f3f2ef;
+    --mid: #9c9b98;
+    --quiet-tint: #29292a;
+    --quiet-wash: #1a1a1b;
+    --film: rgb(255 255 255 / .038);
   }
-
-  /* The hand writes itself in, once. A mask wipe follows the direction of the
-     stroke; the property is registered so it can actually interpolate. */
-  @supports (mask-image: linear-gradient(#000, #000)) {
-    @media (prefers-reduced-motion: no-preference) {
-      .hero__sig {
-        mask-image: linear-gradient(94deg, #000 0%, #000 var(--w, 0%),
-          rgba(0,0,0,.4) calc(var(--w, 0%) + 3%), transparent calc(var(--w, 0%) + 9%));
-        -webkit-mask-image: linear-gradient(94deg, #000 0%, #000 var(--w, 0%),
-          rgba(0,0,0,.4) calc(var(--w, 0%) + 3%), transparent calc(var(--w, 0%) + 9%));
-        animation: write 1.15s cubic-bezier(0.4, 0.05, 0.25, 1) 0.1s forwards;
-      }
-      @keyframes write { to { --w: 107%; } }
-    }
-  }
-
-  .hero__stmt {
-    /* The two lines are authored. A ch measure is font-relative, so the
-       fallback face silently re-broke the hero sentence on every cold load
-       — and it made the width unmeasurable, because what moved was the wrap
-       point rather than the text. */
-    max-width: none;
-    font-size: var(--t-stmt);
-    font-weight: 400;
-    font-variation-settings: 'wdth' 100;
-    line-height: 1.06;
-    letter-spacing: -0.02em;
-    color: var(--ink-2);
-    text-box: trim-both cap alphabetic;
-  }
-  /* the accent does work here: it marks the three claims, and it is the same
-     colour every live state on the page uses. Set at rest, so touch sees it. */
-  .hero__l { display: block; }
-  @media (max-width: 30rem) { .hero__l { display: inline; } }
-
-  /* Terminal punctuation hangs. Both authored lines end in a mark carrying
-     0.257em of advance — 20.56px at the desktop step, the same for the
-     comma and the period — and a centred line counts that advance, so the
-     letterforms sat 10.28px left of the axis the signature is centred on.
-       Indenting the line by the mark's whole advance is the hang: a centred
-     line moves by HALF its own indent, which is exactly the half-advance
-     the mark was costing. Same ink positions as giving the mark a zero-width
-     box, and it needs no span in the markup, which is the point — a
-     zero-width box is invisible to ::selection, so the mark dropped out of
-     the accent band while the rest of the line was highlighted.
-       Only while the lines are authored blocks. At 30rem and below they go
-     inline, the marks stop being line-terminal, and text-indent stops
-     applying to an inline box on its own — so this switches itself off.
-       Re-measure if the copy or the family changes: a line ending in a
-     different mark wants a different number.                            */
-  @media (width > 30rem) {
-    .hero__l { text-indent: 0.257em; }
-  }
-
-  .hero__stmt em {
-    font-style: normal;
-    font-weight: 620;
-    font-variation-settings: 'wdth' 100;
-    color: var(--ink);
-    /* Rest: a real underline, because a painted rule cuts straight through
-       the descenders of "high" and "pro-social". It is set AT REST so touch
-       and keyboard see the three claims marked; hover is the enhancement. */
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 0.055em;
-    text-underline-offset: 0.14em;
-    text-decoration-skip-ink: auto;
-
-    /* Hover: the word swells on Archivo's own axes and takes the accent,
-       on the same easing curve as the signature above. Nothing is drawn
-       that was not already type — no bar, no band, no second object. The
-       hairline stays and rides the swell, so the rule widens with the
-       word it belongs to.
-         Weight goes in font-weight and width goes in font-variation-
-       settings, never the other way round: the browser's own font
-       matching reads font-weight, and an axis set only through
-       variation-settings leaves the FALLBACK face at 400.
-         This DOES move layout, deliberately — see the note below. */
-    transition:
-      font-weight 0.38s cubic-bezier(0.4, 0.05, 0.25, 1),
-      font-variation-settings 0.38s cubic-bezier(0.4, 0.05, 0.25, 1),
-      color 0.34s ease;
-  }
-  /* The sentence breathes around the hovered word. It is centred, so half
-     the growth goes each way: the words to the left slide left, the words
-     to the right slide right, and the line stays on its axis. That is the
-     effect, not a side effect — every earlier version of this hover was
-     forbidden from touching layout, and this one is built on doing it.
-       Three things keep it from being a lurch rather than a breath:
-       · Only above 30rem. At 30rem and below the two authored lines go
-         inline and become one wrapping sentence, where a swelling word
-         could move the WRAP POINT and reflow the whole statement. Same
-         breakpoint the hanging punctuation uses.
-       · Only on a real pointer. `hover: hover` already gated this, and it
-         matters more now: a tap that resized the sentence would be a bug.
-       · The line has the headroom, measured rather than assumed. Line 2
-         is the long one. Swelling its widest claim takes it to 83.3% of
-         the column at 500px (the tightest point of the block regime,
-         where the type is still on its 7.6cqi ramp), 83.2% at 700px,
-         74.4% at 1280px and 58.6% at 1600px. Worst case leaves a sixth
-         of the column spare, so the swell can never push the sentence
-         into a re-wrap or past the gutter. Re-measure if the copy grows:
-         the guard is the measurement, not the breakpoint. */
-  @media (hover: hover) and (width > 30rem) {
-    .hero__stmt em:hover {
-      font-weight: 780;
-      font-variation-settings: 'wdth' 118;
-      color: var(--accent-deep);
-    }
-  }
-  /* Below the breakpoint the claims still answer to the pointer, in colour
-     only. The mark at rest is the underline, which is set for everyone. */
-  @media (hover: hover) and (width <= 30rem) {
-    .hero__stmt em:hover { color: var(--accent-deep); }
-  }
-
-  /* ── Section marks ────────────────────────────────────────────────── */
-  .sec {
-    font-size: var(--t-xs);
-    font-weight: 600;
-    font-variation-settings: 'wdth' 100;
-    letter-spacing: var(--track-k);
-    text-transform: uppercase;
-    color: var(--ink-3);
-    padding-bottom: var(--s-3);
-    border-bottom: 1px solid var(--rule);
-    margin-bottom: 0;
-  }
-
-  /* ── Index: four entries with real presence ───────────────────────── */
-  .index__list { display: block; }
-
-  .entry {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(7.5rem, 13cqi) minmax(0, 1fr);
-    gap: 0 clamp(var(--s-4), 3cqi, var(--s-7));
-    align-items: start;
-    padding: clamp(var(--s-5), 2.6vw, var(--s-7)) 0;
-    border-bottom: 1px solid var(--rule-2);
-  }
-  /* the fill is drawn behind, bleeding into the page gutters, so a hovered
-     row reads as a band across the sheet rather than a boxed-in rectangle */
-  .entry::before {
-    content: '';
-    position: absolute;
-    inset: 0 calc(-1 * var(--gut));
-    background: var(--bg-2);
-    opacity: 0;
-    transition: opacity var(--med) var(--ease);
-    z-index: -1;
-  }
-  .entry, .sec { transition: border-color var(--med) var(--ease); }
-  @media (hover: hover) {
-    .entry:hover::before { opacity: 1; }
-    /* A band that fills to the edge of a rule it does not erase looks pinned.
-       Both dividers touching the live cell go with it, on the same curve:
-       the cell's own border-bottom, and the one belonging to the row above —
-       which for the first cell is the section rule. */
-    .entry:hover,
-    .entry:has(+ .entry:hover) { border-bottom-color: transparent; }
-    .sec:has(+ .index__list > .entry:first-child:hover) { border-bottom-color: transparent; }
-  }
-  /* Touch has no hover, so the row nearest the middle of the screen is live. */
-  @media (hover: none) {
-    @supports (animation-timeline: view()) {
-      .entry { animation: row-live linear both; animation-timeline: view(); animation-range: cover 34% cover 66%; }
-      .entry::before { opacity: var(--live); }
-      .entry { border-bottom-color: color-mix(in oklab, transparent calc(var(--live) * 100%), var(--rule-2)); }
-      .entry__yr { color: color-mix(in oklab, var(--accent) calc(var(--live) * 100%), var(--ink-3)); }
-      .entry__yr i { background: color-mix(in oklab, var(--accent) calc(var(--live) * 100%), currentColor); }
-      @keyframes row-live { 0% { --live: 0 } 50% { --live: 1 } 100% { --live: 0 } }
-    }
-  }
-
-  .entry__yr {
-    display: flex; align-items: baseline; gap: 0.45em;
-    font-size: var(--t-sm);
-    font-weight: 600;
-    font-variation-settings: 'wdth' 100;
-    font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: 0.04em;
-    color: var(--ink-3);
-    transition: color var(--med) var(--ease);
-    padding-top: 0.28em;
-  }
-  .entry__yr i {
-    width: clamp(0.9rem, 2.2cqi, 1.9rem); height: 1px;
-    background: currentColor; opacity: 0.55;
-    transition: width var(--med) var(--ease), background var(--med) var(--ease), opacity var(--med) var(--ease);
-  }
-  @media (hover: hover) {
-    .entry:hover .entry__yr { color: var(--accent); }
-    .entry:hover .entry__yr i { background: var(--accent); opacity: 1; }
-  }
-
-  .entry__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    gap: 0 clamp(var(--s-4), 3cqi, var(--s-7));
-    align-items: baseline;
-  }
-  .entry__t {
-    font-size: var(--t-lg);
-    font-weight: 600;
-    font-variation-settings: 'wdth' 104;
-    line-height: var(--lead-snug);
-    letter-spacing: -0.018em;
-    color: var(--ink);
-  }
-  .entry__d {
-    font-size: var(--t-md);
-    font-weight: 400;
-    font-variation-settings: 'wdth' 100;
-    line-height: var(--lead-body);
-    color: var(--ink-2);
-    max-width: 25rem;   /* not ch: a font-relative measure re-wraps on swap */
-  }
+  [data-j="youth"]  { --tint: oklch(.85 .145 88);  --wash: oklch(.255 .040 85);  --dry: #c39a40; --wet: #ffcb45; }
+  [data-j="civic"]  { --tint: oklch(.76 .125 45);  --wash: oklch(.250 .045 38);  --dry: #cf7452; --wet: #ff7040; }
+  [data-j="safety"] { --tint: oklch(.80 .120 153); --wash: oklch(.245 .034 155); --dry: #54a577; --wet: #3fe08e; }
+  [data-j="school"] { --tint: oklch(.77 .105 303); --wash: oklch(.250 .042 303); --dry: #9c84d8; --wet: #b893ff; }
+}
 
 
-  /* ── Optical edge ───────────────────────────────────────────────────
-     Every block is flush to the same box; ink is not. The signature trace
-     starts at its box edge (side bearing 0.82 of 3348 viewBox units, i.e.
-     zero), while type carries a left side bearing that grows with size —
-     the 63px statement sat 5.35px inside it. Measured per role in em, so
-     the correction survives every step of the scale.
-       reference = the signature's ink edge
+/* Page */
 
-     Only the flush-left roles take it now. A centred line has no flush edge
-     to correct to, and text-indent still shortens its line box, so the hero,
-     the email, LinkedIn and the footer would each drift half the indent left
-     for nothing. A centred line's side bearings cancel against each other. */
-  .sec            { text-indent: -0.076em; }
-  .entry__t       { text-indent: -0.076em; }
-  .entry__d       { text-indent: -0.019em; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-  /* ── Centred axis ────────────────────────────────────────────────────
-     A centred line is centred on its BOX, and the box carries one letter-
-     space more than the word does: the tracking is added after the final
-     character and measured in. Checked on the page rather than assumed —
-     the LINKEDIN box is exactly 8 tracking steps wider than the untracked
-     string, not 7 — so every tracked line here hangs half a step, 0.96px
-     at --t-xs, left of the axis the signature sits on. On a centred line
-     text-indent moves the text by half its own value; on a shrink-to-fit
-     box it grows the box and the text together to the same end, and it
-     squares LinkedIn's rule around the word while it is there.
-       The two negatively tracked roles, the statement (-0.02em) and the
-     email (-0.022em), lean the other way by 0.63px and 0.53px. They are
-     left alone: the correction would be a NEGATIVE indent on a shrink-to-
-     fit box, where the intrinsic-width contribution is not interoperable,
-     and that is a worse trade than half a pixel.                       */
-  .hero__role     { text-indent: var(--track-k); }
-  .contact__alt   { text-indent: var(--track-k); }
-  .foot__c        { text-indent: var(--track-k); }
-  /* .entry__yr is a flex container, and text-indent does not reach flex
-     items — it takes the correction as a margin instead. */
-  .entry__yr      { margin-left: -0.051em; }
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
 
-  /* ── Contact ──────────────────────────────────────────────────────── */
-  .contact { padding-top: var(--gap-section); }
+body {
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding: max(20px, env(safe-area-inset-top)) var(--edge) max(24px, env(safe-area-inset-bottom));
+  color: var(--ink);
+  font: 450 var(--small) / 1.35 "Hanken Grotesk", "Hanken Fallback", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
 
-  .contact__mail {
-    display: block;
-    width: fit-content; max-width: 100%;
-    margin: clamp(var(--s-5), 3vw, var(--s-7)) auto 0;
-    font-size: var(--t-mail);
-    font-weight: 600;
-    font-variation-settings: 'wdth' 104;
-    line-height: var(--lead-snug);
-    letter-spacing: -0.022em;
-    color: var(--ink);
-    /* Hover swells it on Archivo's axes, the same gesture as the claims in
-       the statement. It used to draw an accent rule in from the left, which
-       is the one gesture this page no longer makes anywhere. */
-    transition:
-      font-weight 0.38s cubic-bezier(0.4, 0.05, 0.25, 1),
-      font-variation-settings 0.38s cubic-bezier(0.4, 0.05, 0.25, 1),
-      color var(--fast) var(--ease);
+/* One column, set left of centre: the open side is where the city comes up. */
+main {
+  flex: none;
+  width: min(100%, var(--wide));
+  margin-left: max(0px, calc((100vw - var(--wide)) * .36 - var(--edge)));
+}
+
+/* The city a job was in, drawn by city.js behind everything else. */
+.city {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+/* On a phone the page stops short of the glass at both ends, so the map fades before it gets there. */
+@media not all and (min-width: 45em) {
+  .city {
+    --fade: linear-gradient(#0000, #000 110px, #000 calc(100svh - 130px), #0000 100svh);
+    -webkit-mask: var(--fade);
+    mask: var(--fade);
   }
-  .contact__mail-t { overflow-wrap: anywhere; }
-  /* The arrow hangs off the address, the way the statement's terminal
-     punctuation hangs off its line: out of flow, so it costs the link no
-     width. Three things follow from that.
-       The link box IS the address, so `margin-inline: auto` centres the
-     address itself on the page axis. No counterweight, and the 22rem
-     breakpoint that used to drop the counterweight goes with it.
-       The focus ring hugs the address. As a flex item the arrow put 48.6px
-     of dead space inside the ring on the left, while its own hover translate
-     carried it 7.7px outside the ring on the right.
-       The hit area is the one thing that must still cover both, so the 44px
-     expander below reaches out past the arrow rather than stopping at the
-     link's box. */
-  .contact__arr {
-    position: absolute;
-    left: 100%;
-    top: 50%;
-    margin-top: -0.31em;          /* half its own 0.62em */
-    margin-left: clamp(var(--s-3), 1.6cqi, var(--s-5));
-    width: 0.62em; height: 0.62em;
-    transition: transform var(--med) var(--ease), color var(--fast) var(--ease);
+}
+
+h1 { line-height: 0; }
+
+.sig {
+  width: calc(var(--size) * 10.8);
+  max-width: 100%;
+  height: auto;
+  margin-left: .075em;
+  aspect-ratio: 3348 / 709;
+  font-size: var(--size);
+  fill: currentColor;
+  overflow: visible;
+}
+
+/* The name is drawn in outline. To write it, a mask follows the pen: one path for each stroke of the
+   hand, in order, just wide enough to uncover the ink. It goes once the name is written. */
+.sig mask path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 96;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+}
+:root:not(.intro) .sig g { mask: none; }
+@media (prefers-reduced-motion: reduce) { .sig g { mask: none; } }
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+::selection { background: oklch(from var(--mid) l c h / .25); }
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+
+/* A stroke of the highlighter: a wash under everything, and the ink, which rests as a dab
+   behind the icon (--rest) and runs on as --p goes from 0 to 1. */
+.pen::before,
+.pen::after,
+button::before,
+button::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--r);
+  background: var(--wash);
+  print-color-adjust: exact;
+  transition: background-color .3s;
+}
+
+.pen::after,
+button::after {
+  background: var(--tint);
+  clip-path: inset(0 min(100% - var(--rest), 100% * (1 - clamp(0, (var(--p) - var(--s, 0)) / (var(--e, 1) - var(--s, 0)), 1))) 0 0 round var(--r));
+}
+
+.pen, button, .pen::after, button::after { --p: 0; }
+.pen::after, button::after { transition: --p .26s cubic-bezier(.4, 0, .6, 1), background-color .3s; }
+.on.pen::after, button.on::after { --p: 1; transition: --p .46s cubic-bezier(.4, 0, .1, 1), background-color .3s; }
+
+/* While one job is chosen, the rest lose their ink. */
+.choosing [data-j]:not(.on) {
+  --tint: #0000;
+  --wash: var(--quiet-wash);
+  --cut: var(--quiet-wash);
+  color: var(--mid);
+}
+
+/* And loose type breaks the map's lines, the way a label does on a printed map. */
+.choosing :is(.say, nav) {
+  -webkit-text-stroke: .26em var(--paper);
+  paint-order: stroke fill;
+}
+.choosing .job { -webkit-text-stroke: 0; }
+
+/* A phone's page covers most of its map, so there the quiet bars are tracing paper laid over it. */
+@media not all and (min-width: 45em) {
+  .choosing [data-j]:not(.on) { --wash: var(--film); }
+  .choosing :is(.job, button):not(.on) { -webkit-text-stroke: .26em var(--quiet-wash); paint-order: stroke fill; }
+}
+
+
+/* The paragraph */
+
+.say {
+  position: relative;
+  z-index: 0;
+  margin-top: var(--step);
+  color: var(--mid);
+  font-size: var(--size);
+  line-height: var(--step);
+  letter-spacing: -.018em;
+  text-wrap: pretty;
+}
+
+.say b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.job {
+  color: var(--ink);
+  cursor: pointer;
+  transition: color .3s;
+}
+
+/* An icon never leaves its first word. */
+.n { white-space: nowrap; }
+
+.say .i {
+  margin: 0 .37em 0 .213em;
+  vertical-align: -.187em;
+}
+.edge .i { translate: calc(var(--out) * -.5); }       /* centred in a dab that reaches the margin */
+
+/* Icons are solid ink, on a 24-unit grid, cut with the colour of the highlighter behind them. */
+.i {
+  width: 1.074em;
+  height: 1.074em;
+  fill: currentColor;
+  overflow: visible;
+}
+.gap { stroke: var(--cut); stroke-width: 3.2; paint-order: stroke; }
+.dot { fill: var(--cut); }
+.tick {
+  fill: none;
+  stroke: var(--cut);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gap, .dot, .tick { transition: fill .3s, stroke .3s; }
+
+
+/* One bar for each line of a phrase. main.js says which line, where it starts and how long it is. */
+.pen {
+  position: absolute;
+  top: calc(var(--line) * var(--step) + var(--gap));
+  left: calc(var(--x) - var(--lead));
+  width: calc(var(--w) + var(--lead) + var(--tail));
+  height: var(--nib);
+  pointer-events: none;
+  --r: var(--round);
+  --lead: 0px;
+  --rest: 0px;
+}
+.pen.edge { --lead: var(--out); }
+.pen.first { --rest: calc(var(--tile) + var(--lead)); }
+
+
+/* The log */
+
+.log {
+  list-style: none;
+  margin: calc(var(--step) * .5) calc(var(--out) * -1) 0;
+}
+
+button {
+  --r: var(--row-round);
+  --rest: var(--row-tile);
+  appearance: none;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: "i team place" auto "i team time" auto / var(--row-tile) 1fr auto;
+  align-items: center;
+  align-content: center;
+  column-gap: .65em;
+  width: 100%;
+  min-height: var(--row);
+  padding: calc(var(--row-gap) + .25rem) .7em calc(var(--row-gap) + .25rem) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color .3s;
+}
+
+button::before,
+button::after {
+  inset: var(--row-gap) 0;
+}
+
+button:focus-visible { outline: 0; }
+button:focus-visible::before { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+button .i {
+  grid-area: i;
+  justify-self: center;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.team {
+  grid-area: team;
+  font-weight: 560;
+  letter-spacing: -.005em;
+}
+
+.place,
+time {
+  color: var(--mid);
+  font-size: .865em;
+  line-height: 1.3;
+  text-align: right;
+  transition: color .3s;
+}
+
+.place { grid-area: place; }
+time { grid-area: time; font-variant-numeric: tabular-nums; }
+.on .place, .on time { color: var(--ink); }
+
+/* Very large type on a narrow screen: the city and the dates go under the name. */
+@media (max-width: 19em) {
+  button { grid-template: "i team" auto "i place" auto "i time" auto / var(--row-tile) 1fr; }
+  .place, time { text-align: left; }
+}
+
+@media (min-width: 45em) {
+  button {
+    grid-template: "i team place time" auto / var(--row-tile) 1fr auto auto;
+    column-gap: 0;
+    padding-block: 0;
+    padding-right: calc(var(--size) * .42);
   }
-  .contact__mail:hover, .contact__mail:focus-visible { color: var(--accent-deep); }
-  .contact__mail:hover .contact__arr, .contact__mail:focus-visible .contact__arr { transform: translate(0.16em, -0.16em); }
-  /* Pointer only, and hover only: a tap would latch a swollen address, and a
-     focus ring that resized itself would be worse than one that does not.
-       Above 30rem as well, which is the same gate the statement's claims
-     take, for the same reason measured on this element: at a 320px viewport
-     the column is 283.2px and the swollen address needs more, so it breaks
-     across two lines and carries the arrow 9px off the right of the screen.
-     It clears comfortably from 30rem up — 299.8px in a 460px column at
-     500px, 35% spare — and below it the address answers in colour and the
-     arrow still moves. */
-  @media (hover: hover) and (width > 30rem) {
-    .contact__mail:hover { font-weight: 760; font-variation-settings: 'wdth' 118; }
+  button .i { font-size: var(--size); width: .86em; height: .86em; }
+  .team { padding-left: calc(var(--size) * .36); }
+  .place, time { font-size: 1em; }
+  .place { padding-right: calc(var(--size) * .7); }
+}
+
+
+/* In the dark the ink is bright, so the lettering under it has to be black. There the stroke goes over
+   the lettering and inverts it: type the colour of the ink turns black, just as far as the ink has run. */
+@media (prefers-color-scheme: dark) {
+  .pen::after, button::after { z-index: 1; mix-blend-mode: difference; }
+  [data-j] { --cut: var(--wash); }
+  [data-j].on { --wash: #000; }
+  [data-j].on, [data-j].on :is(.place, time), [data-j] .i { color: var(--tint); }
+  .choosing [data-j]:not(.on) .i { color: var(--mid); }
+  .i { transition: color .3s; }
+}
+
+
+/* Contact */
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7em 1.4em;
+  margin-top: calc(var(--step) * .5);
+}
+
+/* A hairline at rest. Under the mouse, the highlighter goes over it. */
+a {
+  position: relative;
+  isolation: isolate;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -.12em -.28em -.2em;
+  border-radius: calc(var(--round) * .7);
+  background: var(--quiet-tint);
+  clip-path: inset(0 100% 0 0 round calc(var(--round) * .7));
+  transition: clip-path .22s cubic-bezier(.4, 0, .6, 1);
+}
+
+a:hover::before {
+  clip-path: inset(0 round calc(var(--round) * .7));
+  transition: clip-path .34s cubic-bezier(.4, 0, .1, 1);
+}
+
+a::after {                    /* the line, and a touch target around it */
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+  background: linear-gradient(currentColor, currentColor) 8px calc(100% - 12px + .08em) / calc(100% - 16px) 1px no-repeat;
+  opacity: .34;
+  transition: opacity .2s;
+}
+a:hover::after { opacity: 0; }
+
+
+/* Motion */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* The page opens typeset, then the pen does its part: it signs, and marks each phrase
+     and its row together. main.js takes .intro away once it has finished. */
+  .sig mask path { animation: sign var(--d) cubic-bezier(.3, .1, .5, 1) var(--t) backwards; }
+
+  .intro [data-j] { --at: calc(1.5s + var(--n) * .14s - var(--late, 0s)); }
+  .intro .i { animation: ink .55s var(--spring) var(--at) backwards; }
+  .intro :is(.pen, button)::after { animation: dab .3s cubic-bezier(.3, .1, .2, 1) var(--at) backwards; }
+  .intro :is(.pen, button)::before { animation: wash .42s cubic-bezier(.4, 0, .3, 1) calc(var(--at) + .12s) backwards; }
+
+  @keyframes sign { from { stroke-dashoffset: 1.05; } }
+  @keyframes ink { 0% { opacity: 0; scale: .4; } 18% { opacity: 1; } }
+  @keyframes dab { from { clip-path: inset(0 100% 0 0 round .3em); } }
+  @keyframes wash { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+}
+
+/* Chosen, each icon acts out its word. main.js adds .act and lets the act finish. */
+:root { --spring: cubic-bezier(.3, 1.5, .5, 1); }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --spring: linear(0, .009, .037 2.1%, .153 4.6%, .776 13.3%, .93 16.3%, 1.041 19.6%, 1.107 23.3%, 1.128 27.6%, 1.109 33.1%, 1.014 47.2%, .988 54.6%, .984 62.4%, 1.001 84.4%, 1); }
+}
+
+/* The teen grows up, and stays grown while chosen. */
+.body { transform-origin: 18px 21.2px; }
+.head { transform-origin: 18px 14px; }
+.body, .head { transition: transform .32s cubic-bezier(.4, 0, .2, 1), stroke .3s; }
+.on .body { transform: scale(1.06, 1.42); }
+.on .head { transform: translateY(-2.5px) scale(1.06); }
+.on :is(.body, .head) { transition: transform .8s var(--spring) .1s, stroke .3s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Someone types, and someone replies. */
+  .ask { transform-origin: 3.4px 18px; }
+  .reply { transform-origin: 22px 21.6px; }
+  .act .ask { animation: pop .5s var(--spring); }
+  .act .dot { animation: type .34s ease-in-out .1s 2; }
+  .act .dot + .dot { animation-delay: .18s; }
+  .act .dot + .dot + .dot { animation-delay: .26s; }
+  .act .reply { animation: reply 1.05s; }
+  @keyframes pop { from { transform: scale(.86); } }
+  @keyframes type { 50% { transform: translateY(-1.9px); } }
+  @keyframes reply {
+    0% { animation-timing-function: ease-in; }
+    12% { transform: scale(0); }
+    42% { transform: scale(0); animation-timing-function: var(--spring); }
   }
 
-  /* The visual box stays typographic; the hit area is expanded behind it so a
-     thumb has 44px to land on. Both links measured 20-22px tall without it. */
-  .contact__mail, .contact__alt { position: relative; }
-  .contact__mail::after,
-  .contact__alt::after {
-    content: '';
-    position: absolute;
-    inset: 50% 0 auto;
-    height: 44px;
-    transform: translateY(-50%);
+  /* The check is signed, and the shield takes its weight. */
+  .tick { stroke-dasharray: 1 2; }
+  .shield, .tick { transform-origin: 12px 12px; }
+  .act .tick { animation: tick .52s, press .6s var(--spring) .4s; }
+  .act .shield { animation: press .6s var(--spring) .4s; }
+  @keyframes tick {
+    0% { stroke-dashoffset: 0; animation-timing-function: ease-in; }
+    30% { stroke-dashoffset: -1.06; }
+    30.1% { stroke-dashoffset: 1.06; animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+    100% { stroke-dashoffset: 0; }
   }
-  /* out past the hanging arrow, which is no longer inside the link's box */
-  .contact__mail::after {
-    right: calc(-1 * (0.62em + clamp(var(--s-3), 1.6cqi, var(--s-5))));
-  }
+  @keyframes press { from { transform: scale(.9); } }
 
-  .contact__alt {
-    display: block;
-    width: fit-content;
-    margin: clamp(var(--s-5), 2.4vw, var(--s-6)) auto 0;
-    padding-bottom: 0.25em;
-    font-size: var(--t-xs);
-    font-weight: 600;
-    font-variation-settings: 'wdth' 100;
-    letter-spacing: var(--track-k);
-    text-transform: uppercase;
-    color: var(--ink-3);
-    border-bottom: 1px solid var(--rule);
-    transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+  /* The cap goes up, and the tassel follows when it can. */
+  .hat { transform-origin: 12px 12px; }
+  .tassel { transform-origin: 21.7px 9px; }
+  .act .hat { animation: toss .86s linear; }
+  .act .tassel { animation: swing 1.3s ease-in-out; }
+  @keyframes toss {
+    0% { animation-timing-function: ease-out; }
+    10% { transform: translateY(1px) scaleY(.95); animation-timing-function: cubic-bezier(.2, .65, .45, 1); }
+    46% { transform: translateY(-4.4px) rotate(-11deg); animation-timing-function: cubic-bezier(.55, 0, .8, .45); }
+    76% { transform: translateY(.5px) rotate(1.5deg) scaleY(.97); animation-timing-function: ease-out; }
+    88% { transform: translateY(-.7px); animation-timing-function: ease-in; }
   }
-  .contact__alt:hover, .contact__alt:focus-visible { color: var(--ink); border-color: var(--accent); }
+  @keyframes swing {
+    12% { transform: rotate(-4deg); }
+    26% { transform: rotate(16deg); }
+    44% { transform: rotate(-38deg); }
+    60% { transform: rotate(22deg); }
+    74% { transform: rotate(-11deg); }
+    87% { transform: rotate(5deg); }
+  }
+}
 
-  /* ── Foot: the signature, at signature size ───────────────────────── */
-  .foot {
-    display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0.35em var(--s-5);
-    margin-top: clamp(var(--s-8), 8vw, var(--s-9));
-    padding: var(--s-5) 0 clamp(var(--s-5), 3vw, var(--s-7));
-    border-top: 1px solid var(--rule);
-  }
-  .foot__c {
-    font-size: var(--t-xs);
-    font-weight: 600;
-    font-variation-settings: 'wdth' 100;
-    letter-spacing: var(--track-k); text-transform: uppercase; color: var(--ink-3);
-  }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: .01s !important; transition-delay: 0s !important; }
+}
 
-  /* ── Reveal ───────────────────────────────────────────────────────── */
-  .reveal { opacity: 0; translate: 0 14px; }
-  .reveal.in {
-    opacity: 1; translate: 0 0;
-    transition: opacity var(--slow) var(--ease) calc(var(--i, 0) * 65ms),
-                translate var(--slow) var(--ease) calc(var(--i, 0) * 65ms);
-  }
-  @media (scripting: none) { .reveal { opacity: 1; translate: 0 0; } }
 
-  /* ── Narrow ───────────────────────────────────────────────────────── */
-  /* below the table breakpoint the row stacks: year, title, description */
-  @media (max-width: 58rem) {
-    .entry__body { grid-template-columns: minmax(0, 1fr); gap: var(--s-2) 0; }
-    .entry__d { max-width: none; }
+/* Without scripts nothing can be chosen, but every phrase still wears its colour. */
+@media (scripting: none) {
+  .job {
+    padding: .1em .12em;
+    border-radius: .3em;
+    background: var(--wash);
+    --tint: var(--wash);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    cursor: inherit;
   }
-  @media (max-width: 40rem) {
-    .entry { grid-template-columns: minmax(0, 1fr); gap: var(--s-3) 0; }
-    .entry__yr { padding-top: 0; }
-    .hero__stmt { max-width: none; }
-  }
-
-  /* ── Touch-capable pointers drop the swell ──────────────────────────
-     `hover: hover` describes the PRIMARY pointer, so a touchscreen laptop
-     and an iPad on a trackpad both match it — and on those a finger tap
-     latches :hover until you tap elsewhere. Measured on an emulated phone:
-     the element does latch (`:hover` stays true well past the transition),
-     it just renders nothing because `hover: hover` is false there. Where it
-     is true, a tap would leave the word swollen and the line held in its
-     reflowed position for as long as the latch lasts.
-       `any-pointer: coarse` is true of any device that HAS a touchscreen,
-     whatever it leads with, so this is the one query that separates them.
-     The colour and the arrow still answer; only the axes are pinned.
-       The cost, accepted deliberately: an iPad driven by a Magic Keyboard
-     trackpad loses the swell too, because the same machine can be touched
-     and CSS cannot ask which one is being used right now. The page's other
-     hovers latch the same way; these are the two that move layout, which is
-     why only these two are guarded. */
-  @media (any-pointer: coarse) {
-    .hero__stmt em:hover { font-weight: 620; font-variation-settings: 'wdth' 100; }
-    .contact__mail:hover { font-weight: 600; font-variation-settings: 'wdth' 104; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    .reveal { opacity: 1; translate: 0 0; }
-    .hero__sig { mask-image: none; -webkit-mask-image: none; }
-    /* Killing the transition would leave the swell as a SNAP: the sentence
-       would jump to a new width on pointer-enter and back on leave. An
-       instant resize under the cursor is exactly what this setting is
-       asking us not to do, so the axes stop moving here and the claim
-       answers in colour alone. */
-    .hero__stmt em:hover {
-      font-weight: 620;
-      font-variation-settings: 'wdth' 100;
-      color: var(--accent-deep);
-    }
-    .contact__mail:hover { font-weight: 600; font-variation-settings: 'wdth' 104; }
-  }
+  .job .i { color: inherit; }
+  button { cursor: inherit; }
 }
