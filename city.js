@@ -30,7 +30,7 @@ const city = (() => {
     layout(location = 1) in vec3 b;
     layout(location = 2) in float kind;
     uniform vec2 size, pin;
-    uniform float scale, dpr, last;
+    uniform float scale, dpr, last, sweep;
     uniform vec3 look[9];
     out float off, arrives, far;
     flat out vec2 pen;
@@ -42,7 +42,7 @@ const city = (() => {
       float half_ = mine.x * dpr * .9 + 1.;
       vec2 at = mix(p, q, end) + vec2(-along.y, along.x) * side * half_ + along * (end - .5) * .7;
       off = side * half_;
-      arrives = ${SPREAD.toFixed(2)} * (1. - pow(1. - min(mix(a.z, b.z, end) / last, 1.), .4));
+      arrives = sweep * (1. - pow(1. - min(mix(a.z, b.z, end) / last, 1.), .4));
       far = distance(at, pin) / (mine.z * .5 * scale);
       pen = vec2(mine.x * dpr, mine.y);
       gl_Position = vec4((at / size * 2. - 1.) * vec2(1, -1), 0, 1);
@@ -79,7 +79,7 @@ const city = (() => {
     gl.useProgram(program);
     gl.enable(gl.BLEND);
     gl.blendEquation(gl.MAX);         // where lines cross, the ink is no darker
-    u = Object.fromEntries(['size', 'pin', 'scale', 'dpr', 'last', 'now', 'ink', 'dry', 'wet', 'hush', 'look']
+    u = Object.fromEntries(['size', 'pin', 'scale', 'dpr', 'last', 'sweep', 'now', 'ink', 'dry', 'wet', 'hush', 'look']
       .map(name => [name, gl.getUniformLocation(program, name)]));
     gl.uniform3fv(u.look, LOOK.flat());
     for (const c of Object.values(cities)) c.vao = null;
@@ -146,12 +146,14 @@ const city = (() => {
     gl.viewport(0, 0, w, h);
     gl.clear(gl.COLOR_BUFFER_BIT);
     let busy = false;
+    const sweep = calm.matches ? 0 : SPREAD;
     for (const c of Object.values(cities)) {
       if (!c.on && c.ink < .005) { c.ink = c.time = 0; continue; }
       if (!c.lines) continue;
-      c.time = calm.matches ? 99 : c.time + dt;
-      c.ink += ((c.on ? 1 : 0) - c.ink) * (1 - Math.exp(-dt * (c.on ? 14 : 8)));
-      busy ||= !c.on || c.ink < .995 || c.time < SPREAD + DRY * 5;
+      /* With Reduce Motion on, nothing sweeps: the whole map fades up, nearly dry, then steps back at half the pace. */
+      c.time = calm.matches ? Math.max(c.time, DRY) + dt / 2 : c.time + dt;
+      c.ink += ((c.on ? 1 : 0) - c.ink) * (1 - Math.exp(-dt * (!c.on ? 8 : calm.matches ? 5 : 14)));
+      busy ||= !c.on || c.ink < .995 || c.time < sweep + DRY * 5;
       if (c.time <= 0) continue;
       const box = c.row.getBoundingClientRect(), wide = canvas.clientWidth;
       gl.uniform2f(u.size, w, h);
@@ -160,6 +162,7 @@ const city = (() => {
       gl.uniform1f(u.dpr, dpr);
       gl.uniform3f(u.hush, (box.left + box.width * .5) * dpr, box.right * dpr, desk.matches ? .4 : 1);    // quieter under the words
       gl.uniform1f(u.last, c.last);
+      gl.uniform1f(u.sweep, sweep);
       gl.uniform1f(u.now, c.time);
       gl.uniform1f(u.ink, c.ink * (desk.matches ? 1 : .65));    // on a phone the words are on top of it
       gl.uniform3fv(u.dry, rgb(c.row, '--dry'));

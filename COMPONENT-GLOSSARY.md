@@ -76,6 +76,7 @@ One page, Letter or A4, and the same from every window, light or dark. It is the
 - When a long press turns into a text selection, Safari on iPhone never ends it: no `pointerup`, no `pointercancel`. `selectionchange` ends the press instead, and a bar can't be selected by touch.
 - A finger held past about half a second gets no `click` there either, so lifting it chooses. `hold()` ignores the click that follows a quicker tap, and the second half of a double click.
 - In the dark the stroke is a difference, so anything that lightens the wash under it dims it. A chosen bar's wash stays black while pressed.
+- The halo's `-webkit-text-stroke` goes on each link, never on `nav`: in Chromium a visited link fills an inherited stroke with its own text colour, and the word becomes a solid block (LinkedIn, 2027-01-01). Safari doesn't, and no test browser with an empty history shows it.
 - Safari on iPhone clips the page above its toolbar, so the map fades out by `100svh` there. Without the fade it ends in a hard line.
 
 ## Files

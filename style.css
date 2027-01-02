@@ -245,8 +245,9 @@ button::after {
   color: var(--mid);
 }
 
-/* And loose type breaks the map's lines, the way a label does on a printed map. */
-.choosing :is(.say, nav) {
+/* And loose type breaks the map's lines, the way a label does on a printed map. The links wear it themselves:
+   Chromium won't pass a stroke's colour down to a visited link, and fills it in with the colour of the type. */
+.choosing :is(.say, nav a) {
   -webkit-text-stroke: .26em var(--paper);
   paint-order: stroke fill;
 }
