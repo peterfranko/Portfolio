@@ -44,7 +44,7 @@ A line of the paragraph is one `--step` tall, and from `45em` (720px at the usua
 - `LOOK` in `city.js` holds each line's width, dry strength and reach. `SPREAD` and `DRY` are the timing. Strengths came down 22% on 2027-01-01 (Peter: "a tad more faint"), and a phone takes a third more off, because there the words sit on top.
 - On a phone the page covers most of its map, so the bars that are not chosen turn to tracing paper (`--film`): the same grey, with the streets running on underneath. That took the visible share of the map from about 30% to over 80%.
 - A map that fails to load is forgotten, so choosing that job again asks for it again.
-- The map only draws while something is changing. Reduced motion shows it finished. Without WebGL 2 there is no map and nothing else changes.
+- The map only draws while something is changing. With Reduce Motion on nothing sweeps: the whole map fades in at its dry strength, then steps back at half the pace. Going straight to the quiet end would mean those visitors never really see the city. Without WebGL 2 there is no map and nothing else changes.
 
 ## Colour
 
